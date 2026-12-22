@@ -28,6 +28,7 @@ def prepare(destination):
     if destination.exists() and any(destination.iterdir()):
         raise ValueError('Choose an empty destination; existing files are never overwritten.')
     files = list((ROOT / 'gtleaderboard').rglob('*.py'))
+    files += [ROOT / "gtleaderboard/data/spa.jpeg"]
     files += list((ROOT / 'gtleaderboard/data').glob('*.json'))
     files += [p for p in (ROOT / 'tests').glob('test_*.py') if p.name not in PRIVATE_FIXTURE_TESTS]
     files += [p for p in (ROOT / 'packaging').rglob('*') if p.is_file() and p.suffix in {'.txt', '.md'}]

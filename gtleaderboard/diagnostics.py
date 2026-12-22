@@ -40,12 +40,52 @@ def self_test(app, report_path, screenshots=()):
         assert load_league(output / "league.png") == league
         assert standings(load_league(output / "league.png"))[0]["total"] == 31
         report["checks"]["json_png_roundtrip"] = True
+        from .boards import Board
+        from .png_data import read_png_document
+        for name, scope in (("season", ""), ("race", league.rounds[0].id)):
+            board = Board(round_id=scope, theme="lime")
+            poster = output / f"{name}-lime.png"
+            save_png(poster, render_sheet(league, 1, board), serialize_league(league), settings=board.settings(1))
+            assert Board.restore(read_png_document(poster, with_settings=True)[1]) == (board, 1)
+        report["checks"]["racing_lime"] = True
+        from .banner_ui import BannerDialog
+        from .racing_lime import banner_size
+        editor = BannerDialog("", None, banner_size(1280))
+        editor.slider.setValue(135)
+        assert editor.view.framing.zoom == 135 and editor.view.image.width() == 3840
+        editor.close()
+        report["checks"]["banner_editor"] = True
+        from dataclasses import replace
+        from .boards import Framing
+        from .racing_lime import DEFAULT, photo_data
+        race = board.with_banner(photo_data(DEFAULT), Framing(zoom=140))
+        season = replace(race, round_id="").with_banner("", Framing(zoom=115))
+        poster = output / "separate-banners.png"
+        save_png(poster, render_sheet(league, 1, season), serialize_league(league), settings=season.settings(1))
+        restored, _ = Board.restore(read_png_document(poster, with_settings=True)[1])
+        assert restored == season and replace(restored, round_id=race.round_id).photo == race.photo
+        report["checks"]["separate_banners"] = True
+        common = season.with_banner(race.photo, race.framing, "rounds")
+        save_png(poster, render_sheet(league, 1, common), serialize_league(league), settings=common.settings(1))
+        restored, _ = Board.restore(read_png_document(poster, with_settings=True)[1])
+        assert restored == common and restored.current_banner == season.current_banner
+        assert replace(restored, round_id="new").current_banner == race.current_banner
+        report["checks"]["common_banner"] = True
         save_csv(output / "leaderboard.csv", league)
         assert (output / "leaderboard.csv").read_bytes().startswith(b"\xef\xbb\xbf")
         report["checks"]["visible_csv"] = True
         window = MainWindow(league)
         from PySide6.QtCore import QSettings
         window.enable_session(QSettings(str(output / 'settings.ini'), QSettings.Format.IniFormat), output / 'recovery')
+        from .export_ui import ExportDialog
+        window.set_theme("lime")
+        preview = ExportDialog(league, window)
+        assert preview.board.theme == "lime" and preview.theme.currentData() == "lime"
+        preview.theme.setCurrentIndex(preview.theme.findData("dark"))
+        assert preview.board.theme == "dark" and window.app_theme == "lime"
+        preview.close()
+        window.set_theme("light")
+        report["checks"]["preview_follows_theme"] = True
         original_name = window.league.name
         window.league.name = '실행 취소 확인'
         window.mark_dirty()

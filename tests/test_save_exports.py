@@ -59,7 +59,7 @@ class SaveExportTests(unittest.TestCase):
         original = self.directory / 'old.gtlb'
         save_league(original, self.league)
         before = original.read_bytes()
-        with patch('gtleaderboard.ui.QFileDialog.getOpenFileName', return_value=(str(original), '')):
+        with patch('gtleaderboard.ui.QFileDialog.getOpenFileNames', return_value=([str(original)], '')):
             self.window.open_league()
         self.assertIsNone(self.window.path)
         self.window.league.name = '수정된 리그'

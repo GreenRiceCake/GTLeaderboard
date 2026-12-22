@@ -13,6 +13,7 @@ from .domain import League, Round, ValidationError, WeightRecord, add_drivers, a
 from .session import RecoveryStore, UndoHistory
 from .storage import serialize_league
 from .widgets import SearchableComboBox
+from .boards import Board
 
 
 class SeasonWizard(QWizard):
@@ -129,6 +130,7 @@ class WorkflowMixin:
 
     def enable_session(self, settings=None, directory=None):
         self.session_settings = settings if settings is not None else QSettings('GTLeaderboard', 'GTLeaderboard')
+        self.set_theme(self.session_settings.value('appearance/theme', 'light', type=str))
         try:
             directory = directory or Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation)) / 'recovery'
             self.recovery = RecoveryStore(directory)
@@ -199,7 +201,7 @@ class WorkflowMixin:
                     if key in self.weight_widgets:
                         draft[key].append(asdict(self.weight_widgets[key].value()))
             self.recovery.write({'league': json.loads(serialize_league(self.league)), 'round_id': self.current_round_id,
-                                 'draft': draft, 'reason': '', 'scale': self.png_scale,
+                                 'draft': draft, 'reason': '', 'scale': self.png_scale, 'board': self.board.for_league(self.league).settings(self.png_scale),
                                  'source': str(self.path or self.png_suggestion or '')})
             return True
         except (OSError, ValueError) as exc:
@@ -266,6 +268,7 @@ class WorkflowMixin:
         source = Path(data['source']) if data['source'] else Path('리그.png')
         self.png_suggestion = source.with_name(source.stem + '_복구.png')
         self.png_scale = data['scale']
+        self.board, _ = Board.restore(data.get('board'))
         self.current_round_id = data['round_id']
         self.editor_dirty = False
         self.reset_history()
@@ -367,6 +370,7 @@ class WorkflowMixin:
         self.league = dialog.league
         self.path = self.png_suggestion = None
         self.png_scale = 1
+        self.board = Board()
         self.current_round_id = self.league.rounds[0].id
         self.editor_dirty = False
         self.reset_history()

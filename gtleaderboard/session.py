@@ -43,6 +43,10 @@ class UndoHistory:
         return deserialize_league(zlib.decompress(self.current))
 
 
+# PNGs can contain up to 128 MiB including JPEGs, encoded as base64 here.
+MAX_RECOVERY_BYTES = 192 * 1024 * 1024
+
+
 class RecoveryStore:
     """Each running window owns one locked snapshot; never touch another live one."""
     def __init__(self, directory):
@@ -62,8 +66,8 @@ class RecoveryStore:
     def write(self, snapshot):
         content = json.dumps({'format': 'GTLeaderboardRecovery', 'version': 1,
                               'at': datetime.now(timezone.utc).isoformat(), **snapshot}, ensure_ascii=False).encode('utf-8')
-        if len(content) > 40 * 1024 * 1024:
-            raise ValidationError('자동 복구 데이터가 40 MB를 초과합니다. PNG로 저장해 주세요.')
+        if len(content) > MAX_RECOVERY_BYTES:
+            raise ValidationError('자동 복구 데이터가 192 MB를 초과합니다. PNG로 저장해 주세요.')
         atomic_write(self.path, content)
 
     def clear(self):
@@ -78,9 +82,9 @@ class RecoveryStore:
         if path.parent != self.directory or path.suffixes[-2:] != ['.recovery', '.json']:
             raise ValidationError('작업 복구 파일 경로가 올바르지 않습니다.')
         with path.open('rb') as stream:
-            raw = stream.read(40 * 1024 * 1024 + 1)
+            raw = stream.read(MAX_RECOVERY_BYTES + 1)
         try:
-            if len(raw) > 40 * 1024 * 1024:
+            if len(raw) > MAX_RECOVERY_BYTES:
                 raise ValueError()
             data = json.loads(raw)
             if data['format'] != 'GTLeaderboardRecovery' or type(data['version']) is not int or data['version'] != 1:

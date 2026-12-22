@@ -57,7 +57,7 @@ class WeightRow:
         self.planned_value = value.planned
         self.planned = QLabel(f'{value.planned} kg')
         self.planned.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.planned.setStyleSheet('background: #e7f3ef; color: #006b66; font-weight: bold; padding: 5px;')
+        self.planned.setObjectName("planned")
         self.change_manual = value.change_manual
         self.planned_manual = value.planned_manual
         self.changed = changed

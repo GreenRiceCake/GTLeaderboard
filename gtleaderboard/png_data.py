@@ -4,10 +4,13 @@ PNG iTXt layout: https://www.w3.org/TR/png-3/#11iTXt
 CRC validates accidental chunk damage, not authorship or authenticity.
 """
 
+import base64
 from pathlib import Path
+import json
 import struct
 import zlib
 
+from .boards import MAX_BANNER_PHOTOS
 from .domain import ValidationError
 from .storage import MAX_BYTES, deserialize_league
 
@@ -84,13 +87,43 @@ def project_text(data):
     return payload
 
 
-def embed_document(png, document):
+VIEW_KEY = b"GTLeaderboardView"
+# Private ancillary PNG chunks keep JPEG bytes out of the text metadata.
+BANNER_CHUNK = b"gtBp"
+MAX_VIEW_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 3_000_000
+
+
+def embed_document(png, document, *, settings=None):
     # Use exactly the same envelope and validation as .gtlb files.
     deserialize_league(document)
-    addition = chunk(b"iTXt", KEY + b"\0\x01\x00\0\0" + zlib.compress(document))
+    addition = bytearray(chunk(b"iTXt", KEY + b"\0\x01\x00\0\0" + zlib.compress(document)))
+    if settings is not None:
+        metadata = dict(settings)
+        photos = metadata.pop("photos", [])
+        if len(photos) > MAX_BANNER_PHOTOS:
+            raise ValidationError("배너 사진 개수가 너무 많습니다.")
+        if photos:
+            metadata["photo_count"] = len(photos)
+        view = json.dumps(metadata, ensure_ascii=False).encode("utf-8")
+        if len(view) + len(VIEW_KEY) + 5 >= MAX_VIEW_BYTES:
+            raise ValidationError("PNG 표시 설정이 너무 큽니다.")
+        addition.extend(chunk(b"iTXt", VIEW_KEY + bytes(5) + view))
+        for photo in photos:
+            try:
+                raw = base64.b64decode(photo, validate=True)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("배너 사진 데이터가 손상되었습니다.") from exc
+            if not 0 < len(raw) <= MAX_PHOTO_BYTES:
+                raise ValidationError("배너 사진 크기가 올바르지 않습니다.")
+            if len(addition) + len(raw) + 12 > MAX_PNG_BYTES:
+                raise ValidationError("PNG가 128 MB 제한을 초과합니다. 배너 사진 크기를 줄여 주세요.")
+            addition.extend(chunk(BANNER_CHUNK, raw))
     output = bytearray(SIGNATURE)
     for kind, data, start, end in chunks(png):
-        if kind in (b"iTXt", b"tEXt", b"zTXt") and data.partition(b"\0")[0] == KEY:
+        if kind == BANNER_CHUNK:
+            continue
+        if kind in (b"iTXt", b"tEXt", b"zTXt") and data.partition(b"\0")[0] in (KEY, VIEW_KEY):
             continue  # Replace an existing project entry; never accumulate copies.
         if kind == b"IEND":
             output.extend(addition)
@@ -100,14 +133,25 @@ def embed_document(png, document):
     return bytes(output)
 
 
-def read_png_document(path):
+def read_png_document(path, *, with_settings=False):
     with Path(path).open("rb") as f:
         raw = f.read(MAX_PNG_BYTES + 1)
     found = None
+    settings = None
+    photos = []
     for kind, data, _, _ in chunks(raw):
+        if with_settings and kind == BANNER_CHUNK:
+            if len(photos) >= MAX_BANNER_PHOTOS or not 0 < len(data) <= MAX_PHOTO_BYTES:
+                raise ValidationError("배너 사진 목록이 올바르지 않습니다.")
+            photos.append(base64.b64encode(data).decode("ascii"))
         if kind in (b"tEXt", b"zTXt") and data.partition(b"\0")[0] == KEY:
             raise ValidationError("지원하지 않는 리그 데이터 청크입니다. 원본 데이터 포함 PNG를 사용하세요.")
         if kind == b"iTXt":
+            if with_settings and data.startswith(VIEW_KEY + bytes(5)) and len(data) < MAX_VIEW_BYTES:
+                try:
+                    settings = json.loads(data[len(VIEW_KEY) + 5:].decode("utf-8"))
+                except (ValueError, RecursionError):
+                    settings = None
             payload = project_text(data)
             if payload is not None:
                 if found is not None:
@@ -115,4 +159,8 @@ def read_png_document(path):
                 found = payload
     if found is None:
         raise ValidationError("이 PNG에는 복원할 리그 데이터가 없습니다. 일반 이미지이거나 데이터가 제거된 파일입니다. 원본 데이터 포함 PNG 또는 .gtlb 파일을 열어 주세요.")
-    return found
+    if isinstance(settings, dict) and "banners" in settings:
+        if settings.pop("photo_count", 0) != len(photos):
+            raise ValidationError("배너 사진 일부가 누락되었습니다. 원본 PNG를 사용하세요.")
+        settings["photos"] = photos
+    return (found, settings) if with_settings else found

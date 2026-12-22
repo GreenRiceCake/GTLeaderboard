@@ -265,6 +265,24 @@ def add_drivers(league, names):
     league.drivers = candidate.drivers
 
 
+def remove_driver(league, driver_id):
+    """Remove a driver and their references atomically, preserving other ranks."""
+    candidate = deepcopy(league)
+    if driver_id not in {d.id for d in candidate.drivers}:
+        raise ValidationError("삭제할 드라이버를 찾을 수 없습니다.")
+    candidate.drivers = [d for d in candidate.drivers if d.id != driver_id]
+    for rnd in candidate.rounds:
+        rnd.roster = [key for key in rnd.roster if key != driver_id]
+        rnd.results.pop(driver_id, None)
+        for revision in rnd.history:
+            revision.results.pop(driver_id, None)
+        if rnd.confirmed and not rnd.roster:
+            rnd.confirmed = False
+            rnd.history = []
+    validate_league(candidate)
+    league.drivers, league.rounds = candidate.drivers, candidate.rounds
+
+
 def reorder_rounds(league, round_ids):
     """Change display order using stable IDs, preserving each complete round."""
     existing = {rnd.id: rnd for rnd in league.rounds}

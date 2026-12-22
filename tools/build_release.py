@@ -21,6 +21,7 @@ from tools.make_update_manifest import make_manifest
 
 def source_zip(destination):
     files = list((ROOT / "gtleaderboard").rglob("*.py")) + list((ROOT / "gtleaderboard/data").glob("*.json"))
+    files += [ROOT / "gtleaderboard/data/spa.jpeg"]
     files += [ROOT / name for name in ("run.pyw", "requirements.txt", "requirements-build.txt", "BUILDING.md", "RELEASE_NOTES.md", "models/README.md", "tools/build_release.py", "tools/setup_ocr.py", "tools/fetch_release_licenses.py", "tools/smoke_release.py")]
     files += [p for p in (ROOT / "packaging").rglob("*") if p.is_file()]
     files += [ROOT / 'run_updater.pyw', ROOT / 'tools/make_update_manifest.py', ROOT / 'tools/smoke_inplace_update.py', ROOT / 'UPDATING.md']
@@ -106,7 +107,7 @@ def main():
         release_version = tuple(map(int, __version__.split("."))) + (0,)
         version_file = work / "version.txt"
         version_file.write_text(f"VSVersionInfo(ffi=FixedFileInfo(filevers={release_version!r}, prodvers={release_version!r}, mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0,0)), kids=[StringFileInfo([StringTable('040904B0', [StringStruct('ProductName', 'GTLeaderboard'), StringStruct('FileDescription', 'GTLeaderboard'), StringStruct('FileVersion', '{__version__}'), StringStruct('ProductVersion', '{__version__}'), StringStruct('OriginalFilename', 'GTLeaderboard.exe')])]), VarFileInfo([VarStruct('Translation', [1033,1200])])])", encoding="utf-8")
-        command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--onedir" if args.onedir else "--onefile", "--name", "GTLeaderboard", "--distpath", str(work / "output"), "--workpath", str(work / "temp"), "--specpath", str(work), "--version-file", str(version_file), "--paths", str(ROOT), "--add-data", f"{ROOT / 'gtleaderboard/data'};gtleaderboard/data", "--collect-binaries", "onnxruntime"]
+        command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--onedir" if args.onedir else "--onefile", "--name", "GTLeaderboard", "--distpath", str(work / "output"), "--workpath", str(work / "temp"), "--specpath", str(work), "--version-file", str(version_file), "--paths", str(ROOT), "--add-data", f"{ROOT / 'gtleaderboard/data/*.json'};gtleaderboard/data", "--add-data", f"{ROOT / 'gtleaderboard/data/spa.jpeg'};gtleaderboard/data", "--collect-binaries", "onnxruntime"]
         for exclude in ("torch", "tensorflow", "scipy", "matplotlib", "pandas", "IPython", "pytest", "cv2", "tkinter", "PyQt5", "PyQt6"):
             command += ["--exclude-module", exclude]
         subprocess.run(command + [str(ROOT / "run.pyw")], cwd=ROOT, check=True)

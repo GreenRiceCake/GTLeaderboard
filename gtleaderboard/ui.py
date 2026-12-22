@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QFont, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
@@ -19,13 +19,15 @@ from .catalog import load_catalog
 from .domain import (
     Bonus, League, Result, Round, Rules, STATUSES, ValidationError, WeightRecord,
     calculate_weight, previous_weight,
-    add_drivers, apply_results, score, standings, update_rules, validate_league,
+    add_drivers, remove_driver, apply_results, score, standings, update_rules, validate_league,
 )
 from .storage import load_league, load_rules, save_league, save_rules, serialize_league
 from .widgets import FixedTotalPane, SearchableComboBox, WrappedHeader
 from .workflow_ui import WorkflowMixin
 from .weight_ui import WeightRow, WeightRulesPanel
 from .sheet_content import weight_cells
+from .boards import Board, THEMES, highlights
+from .themes import apply_theme
 
 
 STATUS_LABELS = {"": "미입력", "FINISHED": "완주", "DNS": "DNS", "DNQ": "DNQ", "DNF": "DNF", "DSQ": "DSQ", "POINTS": "점수만 보존"}
@@ -47,7 +49,6 @@ QLabel#ocrCommitHint { color: #596779; }
 QCheckBox#ocrReviewed { font-weight: bold; spacing: 9px; }
 QCheckBox#ocrReviewed::indicator { width: 20px; height: 20px; }
 QLineEdit, QSpinBox, QComboBox, QTextEdit { background: white; border: 1px solid #cbd5df; border-radius: 4px; padding: 5px; min-height: 20px; }
-QComboBox::drop-down { width: 22px; border: none; }
 QTableWidget { background: white; alternate-background-color: #f7f9fc; border: 1px solid #dce3eb; gridline-color: #e9eef4; }
 QTableWidget::item { padding: 4px; }
 QTableWidget::item:selected { background: #d9eee9; color: #123c3a; }
@@ -216,7 +217,10 @@ class MainWindow(WorkflowMixin, QMainWindow):
         self.catalog = load_catalog()
         self.resize(1240, 820)
         self.setMinimumSize(980, 650)
-        self.setStyleSheet(STYLE)
+        self.board = Board()
+        self.app_theme = "light"
+        apply_theme(self, STYLE, self.app_theme)
+        self.setAcceptDrops(True)
         root = QWidget()
         outer = QVBoxLayout(root)
         outer.setContentsMargins(28, 22, 28, 18)
@@ -253,7 +257,17 @@ class MainWindow(WorkflowMixin, QMainWindow):
         file_menu.addAction("PNG 저장", self.save)
         save_as_action = file_menu.addAction("다른 이름으로 저장…", self.save_as)
         save_as_action.setShortcut(QKeySequence.StandardKey.SaveAs)
+        file_menu.addAction("스크린샷 인식… (JPG · PNG)", self.choose_screenshots)
         self.init_workflow(file_menu)
+        theme_menu = self.menuBar().addMenu("테마")
+        self.theme_actions = QActionGroup(self)
+        for key, label in THEMES.items():
+            action = theme_menu.addAction(label)
+            action.setCheckable(True)
+            action.setData(key)
+            action.setChecked(key == self.app_theme)
+            self.theme_actions.addAction(action)
+        self.theme_actions.triggered.connect(lambda action: self.set_theme(action.data()))
         help_menu = self.menuBar().addMenu("도움말")
         help_menu.addAction("버전 · 업데이트", self.show_updates)
         self.statusBar().showMessage(f"v{__version__} · 로컬 OCR · 수동 정정 · 종합표 PNG")
@@ -263,6 +277,15 @@ class MainWindow(WorkflowMixin, QMainWindow):
             action.triggered.connect(callback)
             self.addAction(action)
         self.refresh()
+
+    def set_theme(self, key):
+        self.app_theme = key if key in THEMES else "light"
+        for action in self.theme_actions.actions():
+            action.setChecked(action.data() == self.app_theme)
+        apply_theme(self, STYLE, self.app_theme)
+        self.render_standings()
+        if self.session_settings is not None:
+            self.session_settings.setValue("appearance/theme", self.app_theme)
 
     def build_standings(self):
         page = QWidget()
@@ -283,7 +306,10 @@ class MainWindow(WorkflowMixin, QMainWindow):
         layout.addWidget(self.welcome)
         self.overview_hint = QLabel()
         self.overview_hint.setWordWrap(True)
-        layout.addWidget(self.overview_hint)
+        overview = QHBoxLayout()
+        overview.addWidget(self.overview_hint, 1)
+        overview.addWidget(button("리더보드 만들기 · 종합 / 라운드", self.save_as))
+        layout.addLayout(overview)
         self.standings_table = table(["순위", "드라이버", "총 포인트"])
         self.standings_table.setHorizontalHeader(WrappedHeader(self.standings_table))
         self.standings_pane = FixedTotalPane(self.standings_table)
@@ -320,6 +346,8 @@ class MainWindow(WorkflowMixin, QMainWindow):
         hint.setObjectName("subtitle")
         layout.addWidget(hint)
         self.results_table = table(["드라이버", "상태", "결승 순위", "예선 폴", "패스티스트랩", "벌점", "메모 / 벌점 사유", "실제 적용 (kg)", "증감 (kg)", "예정 (kg)"])
+        for col in (3, 4):
+            self.results_table.horizontalHeaderItem(col).setToolTip("보너스를 사용하지 않아도 달성자를 기록할 수 있습니다. 표시할 라운드는 리더보드 만들기에서 선택하세요.")
         for col, width in enumerate((185, 115, 95, 70, 115, 85)):
             self.results_table.setColumnWidth(col, width)
         layout.addWidget(self.results_table, 1)
@@ -339,6 +367,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
         controls = QHBoxLayout()
         controls.addWidget(QLabel("시즌 전체 드라이버 · 한 로비의 16명 제한과 별도로 등록할 수 있습니다."), 1)
         controls.addWidget(button("이름 수정", self.rename_driver))
+        controls.addWidget(button("드라이버 삭제", self.delete_driver))
         controls.addWidget(button("드라이버 추가", self.add_driver_dialog, True))
         layout.addLayout(controls)
         self.drivers_table = table(["번호", "드라이버 이름"])
@@ -416,6 +445,9 @@ class MainWindow(WorkflowMixin, QMainWindow):
                 display = "—" if points is None else str(points)
                 if result and result.status not in ("FINISHED", "POINTS"):
                     display = f"{result.status} · {points}"
+                mark = highlights(rnd, standing["id"], self.board)
+                if mark:
+                    display += f"   {mark}"
                 cell = item(display, True)
                 if result:
                     cell.setToolTip(f"{STATUS_LABELS[result.status]} / 순위 {result.position or '—'} / 폴 {result.pole} / 패스티스트랩 {result.fastest}\n{result.note}")
@@ -428,7 +460,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
                     cell.setToolTip(f"{standing['weight_round'] or '기록 없음'} 기준 · 증감은 부여량이며, 예정은 실제 중량에 증감량을 더한 뒤 상한을 적용한 값입니다.")
                     grid.setItem(row, col, cell)
             total = item(standing["total"], True)
-            total.setForeground(QColor("#007f79"))
+            total.setForeground(QColor({"dark": "#67e2cd", "lime": "#daec66"}.get(self.app_theme, "#007f79")))
             font = total.font()
             font.setBold(True)
             total.setFont(font)
@@ -449,6 +481,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
             self.results_table.setColumnWidth(col, width)
         self.weight_reset.setVisible(self.league.rules.weight.enabled)
         self.weight_reset.setEnabled(rnd is not None)
+        self.results_table.clearSpans()
         self.results_table.setRowCount(0)
         self.editor_dirty = False
         for b in (self.apply_button, self.track_button, self.history_button, self.ocr_button, self.manage_rounds_button):
@@ -458,7 +491,10 @@ class MainWindow(WorkflowMixin, QMainWindow):
             return
         drivers = [d for d in self.league.drivers if not rnd.confirmed or d.id in rnd.roster]
         self.round_info.setText(f"{rnd.track_name}  ·  라운드 명단 {len(drivers)}명  ·  {'현재 개정 ' + str(len(rnd.history)) if rnd.confirmed else '아직 종합 순위에 반영하지 않았습니다'}")
-        self.results_table.setRowCount(len(drivers))
+        self.results_table.setRowCount(len(drivers) + 1)
+        self.results_table.setSpan(len(drivers), 0, 1, self.results_table.columnCount())
+        self.round_add_driver_button = button("+ 드라이버 추가", self.add_driver_dialog)
+        self.results_table.setCellWidget(len(drivers), 0, self.round_add_driver_button)
         for row, driver in enumerate(drivers):
             result = rnd.results.get(driver.id)
             name = item(driver.name)
@@ -515,6 +551,8 @@ class MainWindow(WorkflowMixin, QMainWindow):
             self.statusBar().showMessage("웨이트를 재계산할 드라이버 행을 선택하세요.")
             return
         for row in rows:
+            if row >= len(self.weight_driver_rows):
+                continue
             driver_id = self.weight_driver_rows[row]
             self.weight_rank_changed(driver_id)
             self.weight_widgets[driver_id].recalculate(reset=True)
@@ -578,16 +616,40 @@ class MainWindow(WorkflowMixin, QMainWindow):
         self.statusBar().showMessage("결과를 반영했습니다. 파일 저장으로 변경 내용을 보관하세요.")
         return True
 
-    def import_screenshots(self):
-        if not self.resolve_editor() or not self.current_round():
+    def choose_screenshots(self):
+        from .ocr_ui import SCREENSHOT_FILTER
+        paths, _ = QFileDialog.getOpenFileNames(self, "결과 스크린샷 선택", "", SCREENSHOT_FILTER)
+        if paths:
+            self.import_screenshots(paths=paths)
+
+    def dragEnterEvent(self, event):
+        urls = event.mimeData().urls()
+        if urls and all(u.isLocalFile() and Path(u.toLocalFile()).suffix.lower() in (".jpg", ".jpeg") for u in urls):
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        paths = [url.toLocalFile() for url in event.mimeData().urls()]
+        if paths:
+            event.acceptProposedAction()
+            self.import_screenshots(paths=paths)
+
+    def import_screenshots(self, *, paths=()):
+        if not self.current_round():
+            self.add_round()
+        if not self.current_round() or not self.resolve_editor():
             return
         from .ocr_ui import OcrDialog
         dialog = OcrDialog(self.league, self.current_round_id, self)
+        if paths:
+            dialog.start_recognition(list(paths))
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.league = dialog.updated_league
+            self.tabs.setCurrentIndex(1)
             self.mark_dirty()
             self.refresh()
             self.statusBar().showMessage("인식 결과를 반영했습니다. 저장 버튼으로 리그 파일을 보관하세요.")
+            return True
+        return False
 
     def export_png(self, *, suggested_path=None):
         if not self.resolve_editor():
@@ -602,12 +664,15 @@ class MainWindow(WorkflowMixin, QMainWindow):
 
         def on_saved(path, document, scale):
             nonlocal saved
+            self.board = dialog.board
+            self.render_standings()
             self.png_saved(path, document, scale)
             if document is not None and not self.dirty and self.path == Path(path):
                 saved = True
 
         dialog.saved.connect(on_saved)
         dialog.exec()
+        dialog.deleteLater()
         return saved and self.path is not None and not (self.dirty or self.editor_dirty)
 
     def png_saved(self, path, document, scale):
@@ -621,7 +686,9 @@ class MainWindow(WorkflowMixin, QMainWindow):
             self.path, self.png_scale, self.dirty = target, scale, False
             self.saved_workflow()
             self.update_title()
-            self.statusBar().showMessage(f"리그 저장됨 · {target} · Ctrl+S로 PNG 갱신")
+            scope = self.board.selected(self.league)
+            label = scope.name if scope else "시즌 종합"
+            self.statusBar().showMessage(f"{label} 저장됨 · {target} · Ctrl+S로 PNG 갱신")
 
     def resolve_editor(self):
         if not self.editor_dirty:
@@ -715,16 +782,55 @@ class MainWindow(WorkflowMixin, QMainWindow):
                 self.error(exc)
 
     def add_driver_dialog(self):
-        if not self.resolve_editor():
-            return
+        draft = {}
+        if self.editor_dirty:
+            for key, (status, position, pole, fastest, penalty, note) in self.row_widgets.items():
+                draft[key] = (status.currentData(), position.value(), pole.isChecked(), fastest.isChecked(), penalty.value(), note.text(),
+                              self.weight_widgets[key].value() if key in self.weight_widgets else None)
         value, accepted = QInputDialog.getMultiLineText(self, "드라이버 추가", "드라이버 이름을 한 줄에 한 명씩 입력하세요.")
         if accepted and value.strip():
             try:
                 add_drivers(self.league, value.splitlines())
                 self.mark_dirty()
                 self.refresh()
+                for key, values in draft.items():
+                    fields = self.row_widgets[key]
+                    for field in fields:
+                        field.blockSignals(True)
+                    status, position, pole, fastest, penalty, note = fields
+                    status.setCurrentIndex(status.findData(values[0]))
+                    position.setValue(values[1])
+                    pole.setChecked(values[2])
+                    fastest.setChecked(values[3])
+                    penalty.setValue(values[4])
+                    note.setText(values[5])
+                    for field in fields:
+                        field.blockSignals(False)
+                    if key in self.weight_widgets:
+                        self.weight_rank_changed(key)
+                        self.weight_widgets[key].load(values[6])
+                if draft:
+                    self.editor_changed()
+                self.results_table.scrollToBottom()
             except ValidationError as exc:
                 self.error(exc)
+
+    def delete_driver(self):
+        row = self.drivers_table.currentRow()
+        if row < 0:
+            self.error("삭제할 드라이버를 선택하세요.")
+            return
+        driver = self.league.drivers[row]
+        if QMessageBox.question(self, "드라이버 삭제", f"{driver.name} 드라이버를 삭제할까요?\n이 선수의 모든 라운드 결과와 변경 이력도 삭제됩니다.\n다른 선수의 결승 순위는 유지됩니다. 실행 취소로 복원할 수 있습니다.", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        if not self.resolve_editor():
+            return
+        try:
+            remove_driver(self.league, driver.id)
+            self.mark_dirty()
+            self.refresh()
+        except ValidationError as exc:
+            self.error(exc)
 
     def rename_driver(self):
         if not self.resolve_editor():
@@ -818,6 +924,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
         if self.maybe_save():
             self.league, self.path, self.current_round_id = League(), None, None
             self.png_scale = 1
+            self.board = Board()
             self.png_suggestion = None
             self.dirty = self.editor_dirty = False
             self.reset_history()
@@ -825,22 +932,36 @@ class MainWindow(WorkflowMixin, QMainWindow):
             self.schedule_recovery()
 
     def open_league(self):
-        if not self.maybe_save():
-            return
-        path, _ = QFileDialog.getOpenFileName(self, "리그 파일 · 데이터 포함 PNG 열기", "", "리그 및 데이터 포함 PNG (*.gtlb *.png);;GTLeaderboard 리그 (*.gtlb);;데이터 포함 PNG (*.png)")
-        if path:
-            return self.load_path(path, check_save=False)
+        paths, _ = QFileDialog.getOpenFileNames(self, "리그 열기 · JPG 결과 인식", "", "리그 및 결과 이미지 (*.gtlb *.png *.jpg *.jpeg *.JPG *.JPEG);;GTLeaderboard 리그 (*.gtlb);;데이터 포함 PNG (*.png);;JPG 스크린샷 (*.jpg *.jpeg *.JPG *.JPEG)")
+        if len(paths) == 1:
+            return self.load_path(paths[0])
+        if paths:
+            if all(Path(path).suffix.lower() in (".jpg", ".jpeg") for path in paths):
+                return self.import_screenshots(paths=paths)
+            self.error("리그는 하나씩 열어 주세요. 여러 장의 결과 이미지는 파일 → 스크린샷 인식에서 선택하세요.")
 
     def load_path(self, path, *, check_save=True):
+        if path and Path(path).suffix.lower() in (".jpg", ".jpeg"):
+            return self.import_screenshots(paths=[str(path)])
         if check_save and not self.maybe_save():
             return False
         if path:
             try:
-                league = load_league(path)
                 from_png = Path(path).suffix.lower() == ".png"
-                self.league, self.path, self.current_round_id = league, Path(path) if from_png else None, None
+                board, scale = Board(), 1
+                if from_png:
+                    from .png_data import read_png_document
+                    from .storage import deserialize_league
+                    raw, settings = read_png_document(path, with_settings=True)
+                    league = deserialize_league(raw)
+                    board, scale = Board.restore(settings)
+                    board = board.for_league(league)
+                    board.selected(league)
+                else:
+                    league = load_league(path)
+                self.league, self.path, self.current_round_id = league, Path(path) if from_png else None, board.round_id or None
                 self.png_suggestion = Path(path).with_suffix(".png")
-                self.png_scale = 1
+                self.png_scale, self.board = scale, board
                 self.dirty = self.editor_dirty = False
                 self.reset_history()
                 self.refresh()
@@ -885,7 +1006,10 @@ class MainWindow(WorkflowMixin, QMainWindow):
         try:
             from .export_png import render_sheet, save_png
             document = serialize_league(self.league)
-            save_png(target, render_sheet(self.league, self.png_scale), document)
+            if self.board.round_id and not any(r.confirmed and r.id == self.board.round_id for r in self.league.rounds):
+                return self.export_png(suggested_path=target.with_name(self.suggested_filename(".png")))
+            save_png(target, render_sheet(self.league, self.png_scale, self.board), document,
+                     settings=self.board.for_league(self.league).settings(self.png_scale))
             self.path = target
             self.dirty = False
             self.saved_workflow()
@@ -907,7 +1031,10 @@ class MainWindow(WorkflowMixin, QMainWindow):
             return
         label = "리그 데이터" if kind == "gtlb" else "보이는 리더보드"
         suffix = f".{kind}"
-        target = self.choose_output_path(f"{label} 내보내기", self.suggested_filename(suffix), f"{label} (*{suffix})", suffix)
+        suggestion = self.suggested_filename(suffix)
+        if kind == "csv" and self.board.round_id and self.path:
+            suggestion = self.path.with_suffix(suffix)
+        target = self.choose_output_path(f"{label} 내보내기", suggestion, f"{label} (*{suffix})", suffix)
         if target is None:
             return
         try:
@@ -915,7 +1042,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
                 save_league(target, self.league)
             else:
                 from .export_csv import save_csv
-                save_csv(target, self.league)
+                save_csv(target, self.league, self.board)
             self.statusBar().showMessage(f"내보내기 완료 · {target} · 기본 저장 파일은 PNG입니다.")
         except (OSError, ValidationError) as exc:
             self.error(exc)

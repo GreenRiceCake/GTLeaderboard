@@ -51,3 +51,13 @@ def weight_summary(league):
 def weight_rule_lines(league):
     values = league.rules.weight.position_changes
     return [' · '.join(f'{i + 1}위 {values[i]:+d}' for i in range(start, start + 8)) for start in (0, 8)]
+
+
+def is_champion(league, row):
+    return bool(league.rounds) and all(r.confirmed for r in league.rounds) and row['rank'] == 1
+
+
+def rank_display(league, row):
+    if is_champion(league, row):
+        return 'C'
+    return row['rank'] if any(r.confirmed for r in league.rounds) else '—'

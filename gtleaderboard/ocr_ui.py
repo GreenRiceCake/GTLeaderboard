@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QThread, Signal, Qt
-from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtGui import QColor, QPixmap, QImageReader
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QVBoxLayout,
@@ -13,6 +13,9 @@ from .domain import ValidationError
 from .ocr import TextRecognizer, OcrCancelled, combine_rows, parse_lap, recognize_screenshot
 from .ocr_import import ImportChoice, matching_driver, merge_review
 from .ui import STATUS_LABELS, button, item, spin, table
+
+
+SCREENSHOT_FILTER = "결과 스크린샷 (*.jpg *.jpeg *.JPG *.JPEG *.png *.PNG);;JPEG 이미지 (*.jpg *.jpeg *.JPG *.JPEG);;PNG 이미지 (*.png *.PNG)"
 
 
 class OcrWorker(QThread):
@@ -65,7 +68,7 @@ class OcrDialog(QDialog):
         self.add_button = button("스크린샷 추가 (여러 장 선택)", self.choose_files, True)
         top.addWidget(self.add_button)
         layout.addLayout(top)
-        notice = QLabel("잘리지 않은 16:9 로비 결과 화면용입니다. 1~8위와 9위 이후 화면을 함께 추가하세요.\n이름이 일치하는 등록자는 연결하고, 불확실한 이름은 직접 선택합니다. 결과에 없는 등록자는 DNS로 채웁니다. 예선 폴·포인트 벌점은 사진에서 추측하지 않습니다.")
+        notice = QLabel("JPG · JPEG · PNG 형식의 잘리지 않은 16:9 로비 결과 화면용입니다. 1~8위와 9위 이후 화면을 함께 추가하세요.\n이름이 일치하는 등록자는 연결하고, 불확실한 이름은 직접 선택합니다. 결과에 없는 등록자는 DNS로 채웁니다. 예선 폴·포인트 벌점은 사진에서 추측하지 않습니다.")
         notice.setWordWrap(True)
         if league.rules.weight.enabled:
             notice.setText(notice.text() + "\n웨이트는 반영 시 순위 규칙으로 계산합니다. 신규 선수 실제 중량은 0kg이며, 기존 선수는 이전 예정 중량이 기본값입니다. 반영 후 실제 중량·증감값을 수정하면 예정 중량은 자동 계산됩니다.")
@@ -142,7 +145,7 @@ class OcrDialog(QDialog):
         self.commit_button.setToolTip(hint)
 
     def choose_files(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "같은 라운드의 결과 스크린샷 선택", "", "스크린샷 (*.jpg *.jpeg *.png)")
+        paths, _ = QFileDialog.getOpenFileNames(self, "같은 라운드의 결과 스크린샷 선택", "", SCREENSHOT_FILTER)
         if paths:
             self.start_recognition(paths)
 
@@ -242,7 +245,7 @@ class OcrDialog(QDialog):
                 issues.append("같은 순위 중복")
             issue = item(" · ".join(issues) or "원본 대조")
             if issues:
-                issue.setForeground(QColor("#a65b00"))
+                issue.setForeground(QColor("#ffc46b" if self.palette().base().color().lightness() < 128 else "#a65b00"))
             self.grid.setItem(index, 8, issue)
             self.link_changed(index)
             driver.currentIndexChanged.connect(lambda _, i=index: self.link_changed(i))
@@ -295,7 +298,9 @@ class OcrDialog(QDialog):
         if not 0 <= index < len(self.rows):
             return
         row = self.rows[index]
-        pixmap = QPixmap(row.image_path)
+        reader = QImageReader(row.image_path)
+        reader.setAutoTransform(True)
+        pixmap = QPixmap.fromImage(reader.read())
         if pixmap.isNull():
             self.preview.setText(f"원본 파일을 열 수 없습니다: {Path(row.image_path).name}")
             return

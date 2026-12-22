@@ -1,7 +1,7 @@
 """Shared desktop widgets for readable headings and searchable track choices."""
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QAbstractItemView, QComboBox, QCompleter, QHeaderView, QHBoxLayout, QStyle, QTableView, QToolButton, QVBoxLayout, QWidget
 
 
@@ -36,10 +36,10 @@ class WrappedHeader(QHeaderView):
         if not rect.isValid():
             return
         painter.save()
-        painter.fillRect(rect, QColor("#eaf0f5"))
-        painter.setPen(QColor("#d3dee9"))
+        painter.fillRect(rect, self.palette().button())
+        painter.setPen(self.palette().mid().color())
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
-        painter.setPen(QColor("#1d2b40"))
+        painter.setPen(self.palette().buttonText().color())
         painter.setFont(self.heading_font())
         value = self.model().headerData(index, self.orientation()) or ""
         painter.drawText(rect.adjusted(10, 10, -10, -10), int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextWrapAnywhere), str(value))
@@ -73,13 +73,7 @@ class FixedTotalPane(QWidget):
         self.totals.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.totals.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         grid.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.totals.setStyleSheet('''
-            QTableView { background: #edf8f5; alternate-background-color: #e5f2ef;
-                border: 1px solid #dce3eb; border-left: 2px solid #9fc9c1; gridline-color: #dcebe6; }
-            QTableView::item { padding: 4px; }
-            QTableView::item:selected { background: #bcded5; color: #123c3a; }
-            QHeaderView::section { background: #dcefe9; color: #006b66; }
-        ''')
+        self.totals.setObjectName("totals")
         column.addWidget(self.totals, 1)
         # Reserve exactly the space occupied by the scrolling view's bottom bar.
         self.bottom_gap = QWidget(right)
@@ -127,14 +121,14 @@ class SearchableComboBox(QComboBox):
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setMaxVisibleItems(12)
-        completer.popup().setStyleSheet("QAbstractItemView { background: white; color: #1d2b40; font-family: 'Malgun Gothic'; font-size: 14px; border: 1px solid #aabcca; } QAbstractItemView::item { padding: 6px 10px; } QAbstractItemView::item:selected { background: #d9eee9; color: #123c3a; }")
+        completer.popup().setObjectName("courseChoices")
         self.lineEdit().installEventFilter(self)
         self.lineEdit().textEdited.connect(self.filter_choices)
         self.arrow = QToolButton(self)
         self.arrow.setArrowType(Qt.ArrowType.DownArrow)
         self.arrow.setToolTip("코스 목록 열기 · 입력한 글자를 포함하는 코스 검색")
         self.arrow.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.arrow.setStyleSheet("QToolButton { border: none; background: #eaf0f5; color: #1d2b40; font-size: 18px; }")
+        self.arrow.setObjectName("courseArrow")
         self.arrow.clicked.connect(self.showPopup)
 
     def resizeEvent(self, event):
