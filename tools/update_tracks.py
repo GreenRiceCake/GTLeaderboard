@@ -15,6 +15,30 @@ def read(url):
         return response.read().decode("utf-8")
 
 
+def parse_tracks(source):
+    # The site uses JSON strings or plain backtick literals. Never run JS.
+    tracks = []
+    for block in re.findall(r'\{[^{}]*\}', source):
+        if "baseId" not in block:
+            continue
+        values = {}
+        for key in ("id", "baseId", "nameBase", "nameLong", "countryName"):
+            match = re.search(r'\b' + key + r'\s*:\s*("(?:\\.|[^"\\])*"|`[^`\\]*`)', block)
+            if not match or "${" in match[1]:
+                raise RuntimeError(f"코스 데이터의 {key} 필드를 확인하세요.")
+            token = match[1]
+            value = token[1:-1] if token.startswith("`") else json.loads(token)
+            values[key] = value.replace("\u200b", "").strip()
+            if not values[key]:
+                raise RuntimeError(f"코스 데이터의 {key} 값이 비어 있습니다.")
+        tracks.append({"id": values["id"], "base_id": values["baseId"], "circuit": values["nameBase"],
+                       "name": values["nameLong"], "country": values["countryName"]})
+    if (len(tracks) != len(re.findall(r'\bnameLong\s*:', source))
+            or any(len({t[k] for t in tracks}) != len(tracks) for k in ("id", "name"))):
+        raise RuntimeError("코스가 누락되었거나 중복되었습니다.")
+    return sorted(tracks, key=lambda t: (t["circuit"], t["name"]))
+
+
 def main():
     page = read(SOURCE)
     script = re.search(r'src="(/common/dist/gt7/tracklist/assets/index-[^"/]+\.js)"', page)
@@ -27,21 +51,13 @@ def main():
         raise RuntimeError("공식 한국어 코스 데이터 경로를 찾을 수 없습니다.")
     data_url = urljoin(script_url, module[0])
     source = read(data_url)
-    tracks = []
-    # Extract known string fields only. Never eval or import downloaded code.
-    for block in re.findall(r'\{[^{}]*\}', source):
-        values = {}
-        for key in ("id", "baseId", "nameBase", "nameLong", "countryName"):
-            match = re.search(r'\b' + key + r':("(?:\\.|[^"\\])*")', block)
-            if match:
-                values[key] = json.loads(match[1]).replace("\u200b", "").strip()
-        if len(values) == 5:
-            tracks.append({"id": values["id"], "base_id": values["baseId"], "circuit": values["nameBase"], "name": values["nameLong"], "country": values["countryName"]})
-    if len(tracks) < 100 or len({t["id"] for t in tracks}) != len(tracks):
-        raise RuntimeError("추출한 목록이 불완전하거나 중복되어 저장하지 않습니다.")
-    tracks.sort(key=lambda t: (t["circuit"], t["name"]))
+    tracks = parse_tracks(source)
     document = {"source": SOURCE, "data_source": data_url, "retrieved_at": date.today().isoformat(), "tracks": tracks}
     target = Path(__file__).resolve().parents[1] / "gtleaderboard" / "data" / "tracks_kr.json"
+    previous = json.loads(target.read_text(encoding="utf-8"))["tracks"] if target.exists() else []
+    missing = {t["id"] for t in previous} - {t["id"] for t in tracks}
+    if len(tracks) < 132 or missing:
+        raise RuntimeError(f"기존 코스가 누락되었거나 목록이 불완전합니다. 누락 ID: {sorted(missing)}")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {len(tracks)} layouts / {len({t['base_id'] for t in tracks})} base groups to {target}")

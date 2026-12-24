@@ -125,6 +125,8 @@ CIRCUITS = {
     "윌로 스프링스 레이스웨이": "WILLOW SPRINGS", "질 빌뇌브 서킷": "GILLES VILLENEUVE",
     "츠쿠바 서킷": "TSUKUBA", "콜로라도 스프링스": "COLORADO SPRINGS", "피셔맨 - 랜치": "FISHERMANS RANCH",
     "하이 스피드 링": "HIGH SPEED RING",
+    "스포츠랜드 SUGO": "SUGO", "오텀 링": "AUTUMN RING",
+    "사르데냐 - 로드 트랙": "SARDEGNA", "사르데냐 - 윈드밀": "SARDEGNA",
 }
 
 

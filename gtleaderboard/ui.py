@@ -17,12 +17,12 @@ from PySide6.QtWidgets import (
 from . import __version__
 from .catalog import load_catalog
 from .domain import (
-    Bonus, League, Result, Round, Rules, STATUSES, ValidationError, WeightRecord,
+    Bonus, League, Result, Rules, STATUSES, ValidationError, WeightRecord,
     calculate_weight, previous_weight,
     add_drivers, remove_driver, apply_results, score, standings, update_rules, validate_league,
 )
 from .storage import load_league, load_rules, save_league, save_rules, serialize_league
-from .widgets import FixedTotalPane, SearchableComboBox, WrappedHeader
+from .widgets import FixedTotalPane, TrackPicker, WrappedHeader
 from .workflow_ui import WorkflowMixin
 from .weight_ui import WeightRow, WeightRulesPanel
 from .sheet_content import weight_cells
@@ -173,21 +173,14 @@ class RoundDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("라운드 추가")
         self.resize(600, 230)
-        self.catalog = catalog
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.name = QLineEdit(name)
         self.name.setMaxLength(80)
-        self.track = SearchableComboBox()
-        self.track.addItem("코스 미정", None)
-        for track in catalog["tracks"]:
-            self.track.addItem(track["name"], track)
-        self.track.setEditable(True)
-        self.track.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.track.completer().setFilterMode(Qt.MatchFlag.MatchContains)
-        self.track.completer().setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.picker = TrackPicker(catalog)
+        self.track = self.picker.combo
         form.addRow("라운드 이름", self.name)
-        form.addRow("공식 코스 · 레이아웃", self.track)
+        form.addRow("코스 · 레이아웃", self.picker)
         layout.addLayout(form)
         layout.addWidget(QLabel(f"공식 한국어 목록 · {len(catalog['tracks'])}개 레이아웃 · {catalog['retrieved_at']} 기준"))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -196,11 +189,16 @@ class RoundDialog(QDialog):
         layout.addWidget(buttons)
 
     def value(self):
-        index = self.track.findText(self.track.currentText(), Qt.MatchFlag.MatchExactly)
-        if index < 0:
-            raise ValidationError("목록의 코스·레이아웃을 선택하세요.")
-        track = self.track.itemData(index)
-        return Round(self.name.text().strip(), track["id"] if track else "", track["name"] if track else "미정", self.catalog["retrieved_at"] if track else "")
+        return self.picker.make_round(self.name.text().strip())
+
+    def accept(self):
+        try:
+            self.value()
+        except ValidationError as exc:
+            QMessageBox.warning(self, "코스 확인", str(exc))
+            self.picker.setFocus()
+            return
+        super().accept()
 
 
 class MainWindow(WorkflowMixin, QMainWindow):
@@ -766,8 +764,7 @@ class MainWindow(WorkflowMixin, QMainWindow):
             return
         dialog = RoundDialog(rnd.name, self.catalog, self)
         dialog.setWindowTitle("라운드 이름 · 코스 변경")
-        index = dialog.track.findText(rnd.track_name)
-        dialog.track.setCurrentIndex(max(0, index))
+        dialog.picker.restore(rnd)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             try:
                 value = dialog.value()

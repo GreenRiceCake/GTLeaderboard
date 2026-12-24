@@ -1,7 +1,7 @@
 {
   "source": "https://www.gran-turismo.com/kr/gt7/tracklist/",
-  "data_source": "https://www.gran-turismo.com/common/dist/gt7/tracklist/assets/tracks.kr-yBlmn6FE.js",
-  "retrieved_at": "2026-09-08",
+  "data_source": "https://www.gran-turismo.com/common/dist/gt7/tracklist/assets/tracks.kr-_k9_TyNC.js",
+  "retrieved_at": "2026-12-24",
   "tracks": [
     {
       "id": "f3f7f9",
@@ -56,7 +56,7 @@
       "id": "b72701",
       "base_id": "ee72eb",
       "circuit": "굿우드",
-      "name": "굿우드 모터 서킷",
+      "name": "굿우드 - 모터 서킷",
       "country": "영국"
     },
     {
@@ -95,31 +95,31 @@
       "country": "미국"
     },
     {
+      "id": "fd4818",
+      "base_id": "246f6d",
+      "circuit": "뉘르부르크링",
+      "name": "뉘르부르크링 24h",
+      "country": "독일"
+    },
+    {
       "id": "2066d9",
       "base_id": "246f6d",
       "circuit": "뉘르부르크링",
-      "name": "뉘르부르크링 - GP",
+      "name": "뉘르부르크링 GP",
       "country": "독일"
     },
     {
       "id": "12ceac",
       "base_id": "246f6d",
       "circuit": "뉘르부르크링",
-      "name": "뉘르부르크링 - 북쪽 코스",
+      "name": "뉘르부르크링 북쪽 코스",
       "country": "독일"
     },
     {
       "id": "8dd16b",
       "base_id": "246f6d",
       "circuit": "뉘르부르크링",
-      "name": "뉘르부르크링 - 북쪽 코스 투어리스트",
-      "country": "독일"
-    },
-    {
-      "id": "fd4818",
-      "base_id": "246f6d",
-      "circuit": "뉘르부르크링",
-      "name": "뉘르부르크링 24h",
+      "name": "뉘르부르크링 북쪽 코스 투어리스트",
       "country": "독일"
     },
     {
@@ -252,42 +252,42 @@
       "id": "40e254",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 롱 트랙",
+      "name": "레이크 루이스 - 롱 트랙",
       "country": "캐나다"
     },
     {
       "id": "154e68",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 롱 트랙 역주행",
+      "name": "레이크 루이스 - 롱 트랙 역주행",
       "country": "캐나다"
     },
     {
       "id": "26e1df",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 쇼트 트랙",
+      "name": "레이크 루이스 - 쇼트 트랙",
       "country": "캐나다"
     },
     {
       "id": "96dc0c",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 쇼트 트랙 역주행",
+      "name": "레이크 루이스 - 쇼트 트랙 역주행",
       "country": "캐나다"
     },
     {
       "id": "97aa3b",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 트라이오벌",
+      "name": "레이크 루이스 - 트라이오벌",
       "country": "캐나다"
     },
     {
       "id": "44b0a2",
       "base_id": "2b352d",
       "circuit": "레이크 루이스",
-      "name": "레이크 루이스 트라이오벌 역주행",
+      "name": "레이크 루이스 - 트라이오벌 역주행",
       "country": "캐나다"
     },
     {
@@ -489,56 +489,56 @@
     {
       "id": "e9eec1",
       "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 A",
-      "country": "이탈리아"
-    },
-    {
-      "id": "630793",
-      "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 A 역주행",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 - 로드 트랙 - A",
       "country": "이탈리아"
     },
     {
       "id": "394c28",
       "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 B",
-      "country": "이탈리아"
-    },
-    {
-      "id": "62b62e",
-      "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 B 역주행",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 - 로드 트랙 - B",
       "country": "이탈리아"
     },
     {
       "id": "3a0fe1",
       "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 C",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 - 로드 트랙 - C",
+      "country": "이탈리아"
+    },
+    {
+      "id": "630793",
+      "base_id": "748156",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 로드 트랙 - A 역주행",
+      "country": "이탈리아"
+    },
+    {
+      "id": "62b62e",
+      "base_id": "748156",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 로드 트랙 - B 역주행",
       "country": "이탈리아"
     },
     {
       "id": "c4a6df",
       "base_id": "748156",
-      "circuit": "사르데냐 로드 트랙",
-      "name": "사르데냐 로드 트랙 C 역주행",
+      "circuit": "사르데냐 - 로드 트랙",
+      "name": "사르데냐 로드 트랙 - C 역주행",
       "country": "이탈리아"
     },
     {
       "id": "89bb71",
       "base_id": "71bfba",
-      "circuit": "사르데냐 윈드밀",
+      "circuit": "사르데냐 - 윈드밀",
       "name": "사르데냐 - 윈드밀",
       "country": "이탈리아"
     },
     {
       "id": "98a1b3",
       "base_id": "71bfba",
-      "circuit": "사르데냐 윈드밀",
+      "circuit": "사르데냐 - 윈드밀",
       "name": "사르데냐 - 윈드밀 역주행",
       "country": "이탈리아"
     },
@@ -546,42 +546,42 @@
       "id": "954433",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 A",
+      "name": "생트크루아 서킷 - A",
       "country": "프랑스"
     },
     {
       "id": "9f7218",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 A 역주행",
+      "name": "생트크루아 서킷 - A 역주행",
       "country": "프랑스"
     },
     {
       "id": "c81c02",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 B",
+      "name": "생트크루아 서킷 - B",
       "country": "프랑스"
     },
     {
       "id": "893d93",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 B 역주행",
+      "name": "생트크루아 서킷 - B 역주행",
       "country": "프랑스"
     },
     {
       "id": "041ba3",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 C",
+      "name": "생트크루아 서킷 - C",
       "country": "프랑스"
     },
     {
       "id": "5c21c8",
       "base_id": "a768c9",
       "circuit": "생트크루아 서킷",
-      "name": "생트크루아 서킷 C 역주행",
+      "name": "생트크루아 서킷 - C 역주행",
       "country": "프랑스"
     },
     {
@@ -618,6 +618,13 @@
       "circuit": "스페셜 스테이지 - 루트 X",
       "name": "스페셜 스테이지 - 루트 X",
       "country": "미국"
+    },
+    {
+      "id": "4bf61b",
+      "base_id": "30cb0b",
+      "circuit": "스포츠랜드 SUGO",
+      "name": "SUGO 인터내셔널 레이싱 코스",
+      "country": "일본"
     },
     {
       "id": "8d429d",
@@ -667,6 +674,76 @@
       "circuit": "야스 마리나 서킷",
       "name": "야스 마리나 서킷",
       "country": "UAE"
+    },
+    {
+      "id": "6f7618",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링",
+      "country": "일본"
+    },
+    {
+      "id": "6778d7",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - GP",
+      "country": "일본"
+    },
+    {
+      "id": "3923cd",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - GP 역주행",
+      "country": "일본"
+    },
+    {
+      "id": "89d3ed",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - 미니",
+      "country": "일본"
+    },
+    {
+      "id": "d6558e",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - 미니 역주행",
+      "country": "일본"
+    },
+    {
+      "id": "a0b68f",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - 웨스트",
+      "country": "일본"
+    },
+    {
+      "id": "2dc78a",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - 이스트",
+      "country": "일본"
+    },
+    {
+      "id": "d3d9aa",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 - 이스트 역주행",
+      "country": "일본"
+    },
+    {
+      "id": "9702ab",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 역주행",
+      "country": "일본"
+    },
+    {
+      "id": "e6b22a",
+      "base_id": "19eec2",
+      "circuit": "오텀 링",
+      "name": "오텀 링 웨스트 - 역주행",
+      "country": "일본"
     },
     {
       "id": "1d0c5e",
@@ -756,28 +833,28 @@
       "id": "aa8dc5",
       "base_id": "083de2",
       "circuit": "카탈루냐 서킷",
-      "name": "카탈루냐 서킷 GP 레이아웃",
+      "name": "카탈루냐 서킷 - GP 레이아웃",
       "country": "스페인"
     },
     {
       "id": "a5d0f0",
       "base_id": "083de2",
       "circuit": "카탈루냐 서킷",
-      "name": "카탈루냐 서킷 GP 레이아웃 (시케인 없는 레이아웃)",
+      "name": "카탈루냐 서킷 - GP 레이아웃 (시케인 없는 레이아웃)",
       "country": "스페인"
     },
     {
       "id": "d84128",
       "base_id": "083de2",
       "circuit": "카탈루냐 서킷",
-      "name": "카탈루냐 서킷 내셔널 레이아웃",
+      "name": "카탈루냐 서킷 - 내셔널 레이아웃",
       "country": "스페인"
     },
     {
       "id": "3bee8b",
       "base_id": "083de2",
       "circuit": "카탈루냐 서킷",
-      "name": "카탈루냐 서킷 랠리 크로스 레이아웃",
+      "name": "카탈루냐 서킷 - 랠리 크로스 레이아웃",
       "country": "스페인"
     },
     {

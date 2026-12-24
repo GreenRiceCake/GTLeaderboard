@@ -12,7 +12,7 @@
 ## 다운로드와 실행
 
 [GitHub Releases](https://github.com/GreenRiceCake/GTLeaderboard/releases)에서
-`GTLeaderboard-1.2.0-windows-x64-full.zip`을 받아 압축을 풀고 `GTLeaderboard.exe`를 실행합니다.
+`GTLeaderboard-1.2.1-windows-x64-full.zip`을 받아 압축을 풀고 `GTLeaderboard.exe`를 실행합니다.
 Python을 따로 설치할 필요가 없습니다. OCR 모델은 함께 제공되는 `models` 폴더에 있습니다.
 EXE와 models 폴더를 함께 보관하세요.
 
@@ -72,6 +72,10 @@ OCR 반영 시 자동 계산하며, 신규 선수의 실제 중량은 0kg에서 
 예전 파일을 읽을 수 있으며, 이 버전에서 새로 저장한 PNG·GTLB·GTLR는 1.1.0 이상에서 열어 주세요.
 
 라운드 수정·OCR 재반영·이전 결과 복원은 변경 사유 입력 없이 진행하며, 수정 시각과 결과 이력은 자동으로 보관합니다.
+
+## 1.2.1 변경 사항
+
+[공식 한국어 코스 일람](https://www.gran-turismo.com/kr/gt7/tracklist/)에 맞춰 SUGO와 오텀 링을 추가했습니다. 새 시즌 만들기, 라운드 추가, 코스 변경에서 43개 코스의 132개 레이아웃을 검색할 수 있습니다. ‘스고’나 ‘수고’로 SUGO를, ‘어텀’이나 ‘autumn’으로 오텀 링을 검색할 수 있습니다. ‘직접 입력’을 체크하면 원하는 코스명을 쓸 수 있습니다.
 
 ## 1.2.0 변경 사항
 

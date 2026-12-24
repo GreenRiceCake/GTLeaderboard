@@ -1,8 +1,12 @@
 """Shared desktop widgets for readable headings and searchable track choices."""
 
+import re
+
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QFont, QFontMetrics
-from PySide6.QtWidgets import QAbstractItemView, QComboBox, QCompleter, QHeaderView, QHBoxLayout, QStyle, QTableView, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QCompleter, QHeaderView, QHBoxLayout, QLineEdit, QStyle, QTableView, QToolButton, QVBoxLayout, QWidget
+
+from .domain import Round, ValidationError
 
 
 class WrappedHeader(QHeaderView):
@@ -111,12 +115,24 @@ class FixedTotalPane(QWidget):
         return super().eventFilter(watched, event)
 
 
+def course_query(text):
+    query = text.strip().replace("스고", "SUGO").replace("수고", "SUGO")
+    return re.sub(r"^(?:어텀|오텀|autumn)(?:\s*(?:링|ring))?", "오텀 링", query, flags=re.IGNORECASE)
+
+
+class CourseCompleter(QCompleter):
+    def splitPath(self, path):
+        # QLineEdit also requests completions directly during typing and IME commits.
+        return [course_query(path)]
+
+
 class SearchableComboBox(QComboBox):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setEditable(True)
         self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        completer = self.completer()
+        completer = CourseCompleter(self.model(), self)
+        self.setCompleter(completer)
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -155,3 +171,68 @@ class SearchableComboBox(QComboBox):
                     self.setCurrentIndex(match)
                 completer.popup().hide()
         return super().eventFilter(watched, event)
+
+
+class TrackPicker(QWidget):
+    """Choose a catalog layout or keep a round-specific name without an official ID."""
+    def __init__(self, catalog):
+        super().__init__()
+        self.catalog = catalog
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.combo = SearchableComboBox()
+        self.combo.addItem("코스 미정", None)
+        for track in catalog["tracks"]:
+            self.combo.addItem(track["name"], track)
+        self.combo.lineEdit().setPlaceholderText("코스 이름 검색 · 스고, 어텀, Autumn Ring")
+        self.custom = QLineEdit()
+        self.custom.setMaxLength(200)
+        self.custom.setPlaceholderText("리더보드에 표시할 코스 이름")
+        self.custom.setAccessibleName("직접 입력한 코스 이름")
+        self.custom.hide()
+        self.manual = QCheckBox("직접 입력")
+        self.manual.toggled.connect(self.change_mode)
+        row.addWidget(self.combo, 1)
+        row.addWidget(self.custom, 1)
+        row.addWidget(self.manual)
+        self.setFocusProxy(self.combo)
+
+    def change_mode(self, manual):
+        if manual and not self.custom.text() and self.combo.currentText() != self.combo.itemText(0):
+            self.custom.setText(self.combo.currentText())
+        self.combo.setVisible(not manual)
+        self.custom.setVisible(manual)
+        field = self.custom if manual else self.combo
+        self.setFocusProxy(field)
+        field.setFocus()
+        editor = self.custom if manual else self.combo.lineEdit()
+        editor.selectAll()
+
+    def restore(self, rnd):
+        # Official names can change between catalog revisions.
+        index = next((i for i, track in enumerate(self.catalog["tracks"], 1)
+                      if track["id"] == rnd.track_id), -1)
+        if index < 0 and rnd.track_id:
+            index = self.combo.findText(rnd.track_name)
+        if index >= 0:
+            self.combo.setCurrentIndex(index)
+        elif rnd.track_name != "미정":
+            self.custom.setText(rnd.track_name)
+            self.manual.setChecked(True)
+
+    def make_round(self, name):
+        if self.manual.isChecked():
+            text = self.custom.text().strip()
+            if not text:
+                raise ValidationError("코스 이름을 입력하세요.")
+            return Round(name, track_name=text)
+        text = course_query(self.combo.currentText())
+        index = self.combo.findText(text, Qt.MatchFlag.MatchFixedString)
+        if index < 0 and text.casefold() == "sugo":
+            index = self.combo.findText("SUGO 인터내셔널 레이싱 코스")
+        if index < 0:
+            raise ValidationError("목록에서 코스를 선택하거나 ‘직접 입력’을 체크하세요.")
+        track = self.combo.itemData(index)
+        if not track:
+            return Round(name)
+        return Round(name, track["id"], track["name"], self.catalog["retrieved_at"])

@@ -24,8 +24,25 @@ def self_test(app, report_path, screenshots=()):
     report = {"version": __version__, "frozen": bool(getattr(sys, "frozen", False)), "executable": sys.executable, "model_directory": str(model_directory()), "checks": {}}
     try:
         tracks = load_catalog()["tracks"]
-        assert len(tracks) >= 121
+        from .racing_lime import CIRCUITS
+        assert len(tracks) >= 132 and {t["circuit"] for t in tracks} <= CIRCUITS.keys()
+        assert sum(t["circuit"] == "오텀 링" for t in tracks) >= 10
+        assert any(t["name"] == "SUGO 인터내셔널 레이싱 코스" for t in tracks)
         report["checks"]["tracks"] = len(tracks)
+        from .widgets import TrackPicker
+        picker = TrackPicker(load_catalog())
+        for query in ("스고", "수고"):
+            picker.combo.completer().setCompletionPrefix(query)
+            assert picker.combo.completer().currentCompletion() == "SUGO 인터내셔널 레이싱 코스"
+        for query in ("어텀", "autumn"):
+            picker.combo.completer().setCompletionPrefix(query)
+            assert picker.combo.completer().completionCount() == sum(t["circuit"] == "오텀 링" for t in tracks)
+        report["checks"]["autumn_ring_search"] = True
+        picker.manual.setChecked(True)
+        picker.custom.setText("테스트 코스")
+        custom = picker.make_round("R02")
+        assert custom.track_name == "테스트 코스" and not custom.track_id
+        report["checks"]["custom_track_and_sugo"] = True
         league = League("배포본 자체 검사")
         add_drivers(league, ["한글 드라이버", "Example Driver"])
         league.rounds = [Round("R01", tracks[0]["id"], tracks[0]["name"])]

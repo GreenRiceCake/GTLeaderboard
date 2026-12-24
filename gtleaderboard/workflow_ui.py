@@ -9,10 +9,10 @@ from PySide6.QtCore import QSettings, QStandardPaths, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import QDialog, QFormLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton, QTextEdit, QVBoxLayout, QWizard, QWizardPage
 
-from .domain import League, Round, ValidationError, WeightRecord, add_drivers, apply_results, validate_league
+from .domain import League, ValidationError, WeightRecord, add_drivers, apply_results, validate_league
 from .session import RecoveryStore, UndoHistory
 from .storage import serialize_league
-from .widgets import SearchableComboBox
+from .widgets import TrackPicker
 from .boards import Board
 
 
@@ -51,15 +51,10 @@ class SeasonWizard(QWizard):
         form = QFormLayout(third)
         self.round_name = QLineEdit('R01')
         self.round_name.setMaxLength(80)
-        self.track = SearchableComboBox()
-        self.track.addItem('코스 미정', None)
-        for track in catalog['tracks']:
-            self.track.addItem(track['name'], track)
-        self.track.setEditable(True)
-        self.track.setInsertPolicy(SearchableComboBox.InsertPolicy.NoInsert)
+        self.picker = TrackPicker(catalog)
+        self.track = self.picker.combo
         form.addRow('라운드 이름', self.round_name)
-        form.addRow('코스 · 이름 일부로 검색', self.track)
-        self.catalog = catalog
+        form.addRow('코스 · 이름 일부로 검색', self.picker)
         self.addPage(third)
 
     def edit_rules(self):
@@ -87,11 +82,7 @@ class SeasonWizard(QWizard):
                 candidate.drivers = []
                 add_drivers(candidate, self.drivers.toPlainText().splitlines())
             if self.currentId() == 2:
-                index = self.track.findText(self.track.currentText())
-                if index < 0:
-                    raise ValidationError('목록에서 코스를 선택하세요.')
-                track = self.track.itemData(index)
-                candidate.rounds = [Round(self.round_name.text().strip(), track['id'] if track else '', track['name'] if track else '미정', self.catalog['retrieved_at'] if track else '')]
+                candidate.rounds = [self.picker.make_round(self.round_name.text().strip())]
             validate_league(candidate)
             self.league = candidate
             return True
