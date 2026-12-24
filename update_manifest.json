@@ -3,15 +3,15 @@
   "schema_version": 1,
   "version": "1.2.1",
   "title": "GTLeaderboard v1.2.1 업데이트",
-  "changelog": "- 그란 투리스모 7 공식 한국어 코스 일람에 맞춰 SUGO 인터내셔널 레이싱 코스와 오텀 링 10개 레이아웃을 추가했습니다. 총 43개 코스의 132개 레이아웃을 선택할 수 있습니다.\n- 새 시즌 만들기와 라운드 추가·코스 변경에서 코스 이름을 직접 입력할 수 있습니다. ‘스고’나 ‘수고’로 SUGO를, ‘어텀’이나 ‘autumn’으로 오텀 링을 검색할 수 있습니다.\n- 기존 레이아웃 26개의 이름 표기를 갱신했습니다. 이전 리그에서 코스 변경을 열면 같은 코스를 새 이름으로 찾아줍니다.\n- 레이싱 라임 배너에서 신규 코스와 사르데냐의 영문 제목을 지원합니다.",
+  "changelog": "- 그란 투리스모 7 공식 한국어 코스 일람에 맞춰 SUGO 인터내셔널 레이싱 코스와 오텀 링 10개 레이아웃을 추가했습니다. 총 43개 코스의 132개 레이아웃을 선택할 수 있습니다.\n- 새 시즌 만들기와 라운드 추가·코스 변경에서 코스 이름을 직접 입력할 수 있습니다.\n- 기존 레이아웃 26개의 이름 표기를 갱신했습니다. 이전 리그에서 코스 변경을 열면 같은 코스를 새 이름으로 찾아줍니다.\n- 레이싱 라임 배너에서 신규 코스와 사르데냐의 영문 제목을 지원합니다.",
   "update_type": "zip",
   "download_url": "https://github.com/GreenRiceCake/GTLeaderboard/releases/download/v1.2.1/GTLeaderboard-1.2.1-windows-x64-full.zip",
   "min_updater_protocol": 2,
   "transactional_package": {
     "type": "zip",
     "url": "https://github.com/GreenRiceCake/GTLeaderboard/releases/download/v1.2.1/GTLeaderboard-1.2.1-windows-x64-full.zip",
-    "size": 137507152,
-    "sha256": "2b392e4c4cf1f49a8ad6cc971f6d8dca0926c6f66e746f8a2d05c5b4cd2042b4",
+    "size": 137506922,
+    "sha256": "e3d40c205b6ca7234dae403b83c4a0d9aef3f53b8ca0b0ab5b5cfb72c7cf18b3",
     "package_manifest": "release-manifest.json"
   }
 }
